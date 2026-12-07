@@ -2,7 +2,7 @@
 
 ## Live Demo
 <!-- Βάλε εδώ το link σου στο GitHub Pages -->
-`https://USERNAME.github.io/expense-tracker-app/`
+`https://bistruff.github.io/expense-tracker-app/`
 
 ## Screenshots
 <!-- Πρόσθεσε εικόνες/GIF της εφαρμογής (π.χ. Light Mode, Dark Mode, Γράφημα) -->
