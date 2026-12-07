@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const SUPABASE_URL = 'https://supabase.com/dashboard/project/mhpsdzlrolqkpmvfofga/settings/api-keys';
+const SUPABASE_URL = 'https://mhpsdzlrolqkpmvfofga.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_E0Mq2ejvR6WcK3MZIbZmIg_fEu5vuHx';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
