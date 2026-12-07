@@ -13,12 +13,39 @@ const dateInput = document.getElementById('date');
 const searchInput = document.getElementById('search-input');
 const filterCategorySelect = document.getElementById('filter-category');
 const chartCanvas = document.getElementById('expenseChart');
+const themeToggleBtn = document.getElementById('theme-toggle');
+const exportCsvBtn = document.getElementById('export-csv-btn');
+const toastContainer = document.getElementById('toast-container');
 
 let transactions = JSON.parse(localStorage.getItem('transactions_v2')) || [];
 let expenseChart = null;
 
-// Ορισμός σημερινής ημερομηνίας ως προεπιλογή
 dateInput.valueAsDate = new Date();
+
+function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    toastContainer.appendChild(toast);
+
+    setTimeout(() => {
+        toast.remove();
+    }, 2600);
+}
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.body.classList.toggle('dark-mode', isDark);
+    themeToggleBtn.textContent = isDark ? '☀ Light Mode' : '🌙 Dark Mode';
+    localStorage.setItem('theme_v2', isDark ? 'dark' : 'light');
+    renderChart();
+}
+
+function initTheme() {
+    const savedTheme = localStorage.getItem('theme_v2') || 'light';
+    document.body.classList.toggle('dark-mode', savedTheme === 'dark');
+    themeToggleBtn.textContent = savedTheme === 'dark' ? '☀ Light Mode' : '🌙 Dark Mode';
+}
 
 function saveTransactions() {
     localStorage.setItem('transactions_v2', JSON.stringify(transactions));
@@ -115,6 +142,8 @@ function updateSummary() {
 }
 
 function renderChart() {
+    const isDark = document.body.classList.contains('dark-mode');
+    const legendColor = isDark ? '#e2e8f0' : '#334155';
     const categoryTotals = {};
 
     transactions
@@ -141,7 +170,7 @@ function renderChart() {
                     data: data.length ? data : [1],
                     backgroundColor: labels.length
                         ? ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#64748b']
-                        : ['#e2e8f0'],
+                        : [isDark ? '#334155' : '#e2e8f0'],
                     borderWidth: 1
                 }
             ]
@@ -151,11 +180,61 @@ function renderChart() {
             maintainAspectRatio: false,
             plugins: {
                 legend: {
-                    position: 'bottom'
+                    position: 'bottom',
+                    labels: {
+                        color: legendColor
+                    }
                 }
             }
         }
     });
+}
+
+function escapeCSVField(value) {
+    const str = String(value ?? '');
+    return `"${str.replace(/"/g, '""')}"`;
+}
+
+function exportToCSV() {
+    const rowsToExport = getFilteredTransactions();
+
+    if (rowsToExport.length === 0) {
+        showToast('Δεν υπάρχουν συναλλαγές για εξαγωγή.');
+        return;
+    }
+
+    const headers = ['Ημερομηνία', 'Περιγραφή', 'Κατηγορία', 'Τύπος', 'Ποσό (€)'];
+    const csvLines = [
+        headers.map(escapeCSVField).join(','),
+        ...rowsToExport.map((tx) => {
+            const typeLabel = tx.amount < 0 ? 'Έξοδο' : 'Έσοδο';
+            return [
+                tx.date,
+                tx.text,
+                tx.category,
+                typeLabel,
+                tx.amount.toFixed(2)
+            ]
+                .map(escapeCSVField)
+                .join(',');
+        })
+    ];
+
+    // BOM (\uFEFF) ώστε το Excel να αναγνωρίζει σωστά τα ελληνικά
+    const blob = new Blob(['\uFEFF' + csvLines.join('\n')], {
+        type: 'text/csv;charset=utf-8;'
+    });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+
+    showToast('Το αρχείο CSV κατέβηκε επιτυχώς.');
 }
 
 function addTransaction(e) {
@@ -184,12 +263,14 @@ function addTransaction(e) {
     textInput.value = '';
     amountInput.value = '';
     textInput.focus();
+    showToast('Η συναλλαγή προστέθηκε.');
 }
 
 function removeTransaction(id) {
     transactions = transactions.filter((tx) => tx.id !== id);
     saveTransactions();
     refreshUI();
+    showToast('Η συναλλαγή διαγράφηκε.');
 }
 
 function refreshUI() {
@@ -198,8 +279,17 @@ function refreshUI() {
     renderChart();
 }
 
+themeToggleBtn.addEventListener('click', () => {
+    const nextTheme = document.body.classList.contains('dark-mode')
+        ? 'light'
+        : 'dark';
+    applyTheme(nextTheme);
+});
+
+exportCsvBtn.addEventListener('click', exportToCSV);
 formEl.addEventListener('submit', addTransaction);
 searchInput.addEventListener('input', renderList);
 filterCategorySelect.addEventListener('change', renderList);
 
+initTheme();
 refreshUI();
