@@ -4,7 +4,156 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Expense Tracker Pro</title>
+    <link rel="stylesheet" href="style.css"><!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker Pro</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-wrapper">
+        <header class="app-header">
+            <div>
+                <h1>Expense Tracker Pro</h1>
+                <p>Διαχείριση εσόδων, εξόδων και κατηγοριών</p>
+            </div>
+            <div class="header-actions">
+                <span id="user-email" class="user-badge" hidden></span>
+                <button id="logout-btn" class="btn-secondary" type="button" hidden>
+                    Έξοδος
+                </button>
+                <button id="theme-toggle" class="btn-secondary" type="button" aria-label="Εναλλαγή θέματος">
+                    🌙 Dark Mode
+                </button>
+            </div>
+        </header>
+
+        <!-- Φόρμα Σύνδεσης / Εγγραφής -->
+        <section id="auth-panel" class="card auth-card">
+            <h3>Σύνδεση ή Εγγραφή</h3>
+            <p class="auth-subtitle">Συνδέσου για να αποθηκεύεις και να συγχρονίζεις τις συναλλαγές σου στο cloud.</p>
+            <form id="auth-form">
+                <div class="form-group">
+                    <label for="auth-email">Email</label>
+                    <input type="email" id="auth-email" placeholder="name@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="auth-password">Κωδικός πρόσβασης</label>
+                    <input type="password" id="auth-password" placeholder="Τουλάχιστον 6 χαρακτήρες" minlength="6" required>
+                </div>
+                <div class="auth-buttons">
+                    <button type="submit" id="login-btn" class="btn-primary">Σύνδεση</button>
+                    <button type="button" id="signup-btn" class="btn-secondary">Εγγραφή</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Κύριο Dashboard (εμφανίζεται όταν υπάρχει ενεργή συνεδρία) -->
+        <div id="dashboard-grid" class="dashboard-grid" hidden>
+            <section class="left-panel">
+                <div class="balance-card">
+                    <span>Συνολικό Υπόλοιπο</span>
+                    <h2 id="balance">0.00 €</h2>
+                    <div class="inc-exp-box">
+                        <div class="inc-box">
+                            <small>Έσοδα</small>
+                            <p id="money-plus" class="money plus">+0.00 €</p>
+                        </div>
+                        <div class="exp-box">
+                            <small>Έξοδα</small>
+                            <p id="money-minus" class="money minus">-0.00 €</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="transaction-form" class="card">
+                    <h3>Νέα Συναλλαγή</h3>
+
+                    <div class="form-group">
+                        <label for="text">Περιγραφή</label>
+                        <input type="text" id="text" placeholder="π.χ. Σούπερ μάρκετ, Μισθός" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="type">Τύπος</label>
+                            <select id="type">
+                                <option value="expense">Έξοδο (-)</option>
+                                <option value="income">Έσοδο (+)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="amount">Ποσό (€)</label>
+                            <input type="number" id="amount" placeholder="0.00" step="0.01" min="0.01" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="category">Κατηγορία</label>
+                            <select id="category">
+                                <option value="Φαγητό">Φαγητό</option>
+                                <option value="Λογαριασμοί">Λογαριασμοί</option>
+                                <option value="Μετακίνηση">Μετακίνηση</option>
+                                <option value="Διασκέδαση">Διασκέδαση</option>
+                                <option value="Μισθός">Μισθός</option>
+                                <option value="Άλλο">Άλλο</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="date">Ημερομηνία</label>
+                            <input type="date" id="date" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Προσθήκη Συναλλαγής</button>
+                </form>
+
+                <div class="card chart-card">
+                    <h3>Έξοδα ανά Κατηγορία</h3>
+                    <div class="chart-container">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section class="right-panel card">
+                <div class="history-header">
+                    <div class="history-title-row">
+                        <h3>Ιστορικό Συναλλαγών</h3>
+                        <button id="export-csv-btn" class="btn-secondary" type="button">
+                            ⬇ Export CSV
+                        </button>
+                    </div>
+                    <div class="filters">
+                        <input type="text" id="search-input" placeholder="Αναζήτηση περιγραφής...">
+                        <select id="filter-category">
+                            <option value="ALL">Όλες οι κατηγορίες</option>
+                            <option value="Φαγητό">Φαγητό</option>
+                            <option value="Λογαριασμοί">Λογαριασμοί</option>
+                            <option value="Μετακίνηση">Μετακίνηση</option>
+                            <option value="Διασκέδαση">Διασκέδαση</option>
+                            <option value="Μισθός">Μισθός</option>
+                            <option value="Άλλο">Άλλο</option>
+                        </select>
+                    </div>
+                </div>
+
+                <ul id="list" class="transaction-list"></ul>
+            </section>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
