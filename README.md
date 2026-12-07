@@ -4,7 +4,7 @@
 
 ## Live Demo
 Δοκίμασε την εφαρμογή ζωντανά μέσω GitHub Pages:
-[https://bistruff.github.io/expense-tracker-app/](https://bistruff.github.io/expense-tracker-app/)
+[https://bistuff.github.io/expense-tracker-app/](https://bistuff.github.io/expense-tracker-app/)
 
 ## Screenshots
 <!-- Πάρε 2-3 screenshots (π.χ. Οθόνη Σύνδεσης, Dashboard Light Mode, Dark Mode) και αντικατάστησε τα παρακάτω links -->
