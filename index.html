@@ -25,18 +25,18 @@
             </div>
         </header>
 
-        <!-- Φόρμα Σύνδεσης / Εγγραφής -->
+        <!-- Φόρμα Τοπικής Σύνδεσης / Εγγραφής -->
         <section id="auth-panel" class="card auth-card">
             <h3>Σύνδεση ή Εγγραφή</h3>
-            <p class="auth-subtitle">Συνδέσου για να αποθηκεύεις και να συγχρονίζεις τις συναλλαγές σου στο cloud.</p>
+            <p class="auth-subtitle">Δοκιμαστική τοπική αποθήκευση στον browser (χωρίς εξωτερική βάση).</p>
             <form id="auth-form">
                 <div class="form-group">
-                    <label for="auth-email">Email</label>
-                    <input type="email" id="auth-email" placeholder="name@example.com" required>
+                    <label for="auth-email">Όνομα χρήστη ή Email</label>
+                    <input type="text" id="auth-email" placeholder="π.χ. giannis ή name@example.com" required>
                 </div>
                 <div class="form-group">
                     <label for="auth-password">Κωδικός πρόσβασης</label>
-                    <input type="password" id="auth-password" placeholder="Τουλάχιστον 6 χαρακτήρες" minlength="6" required>
+                    <input type="password" id="auth-password" placeholder="Τουλάχιστον 4 χαρακτήρες" minlength="4" required>
                 </div>
                 <div class="auth-buttons">
                     <button type="submit" id="login-btn" class="btn-primary">Σύνδεση</button>
@@ -45,7 +45,7 @@
             </form>
         </section>
 
-        <!-- Κύριο Dashboard (εμφανίζεται όταν υπάρχει ενεργή συνεδρία) -->
+        <!-- Κύριο Dashboard -->
         <div id="dashboard-grid" class="dashboard-grid" hidden>
             <section class="left-panel">
                 <div class="balance-card">
