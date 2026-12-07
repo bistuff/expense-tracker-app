@@ -1,4 +1,13 @@
-import { loadTheme, saveTheme } from './storage.js';
+import {
+    loadTheme,
+    saveTheme,
+    getCurrentUser,
+    registerLocalUser,
+    loginLocalUser,
+    logoutLocalUser,
+    loadUserTransactions,
+    saveUserTransactions
+} from './storage.js';
 import { renderExpenseChart } from './chart.js';
 import {
     applyThemeUI,
@@ -7,15 +16,6 @@ import {
     exportTransactionsToCSV,
     showToast
 } from './ui.js';
-import {
-    supabase,
-    signInWithEmail,
-    signUpWithEmail,
-    signOut,
-    fetchTransactions,
-    insertTransaction,
-    deleteTransactionById
-} from './supabase.js';
 
 const elements = {
     authPanel: document.getElementById('auth-panel'),
@@ -61,6 +61,13 @@ function setAuthenticatedUI(user) {
     elements.logoutBtn.hidden = !isLoggedIn;
     elements.userEmail.hidden = !isLoggedIn;
     elements.userEmail.textContent = isLoggedIn ? user.email : '';
+
+    if (isLoggedIn) {
+        transactions = loadUserTransactions(user.id);
+    } else {
+        transactions = [];
+    }
+    refreshUI();
 }
 
 function getFilteredTransactions() {
@@ -85,27 +92,15 @@ function refreshUI() {
     );
 }
 
-async function loadUserTransactions() {
-    try {
-        transactions = await fetchTransactions();
-        refreshUI();
-    } catch (err) {
-        showToast(elements.toastContainer, `Σφάλμα φόρτωσης: ${err.message}`);
-    }
+function handleDelete(id) {
+    if (!currentUser) return;
+    transactions = transactions.filter((tx) => tx.id !== id);
+    saveUserTransactions(currentUser.id, transactions);
+    refreshUI();
+    showToast(elements.toastContainer, 'Η συναλλαγή διαγράφηκε.');
 }
 
-async function handleDelete(id) {
-    try {
-        await deleteTransactionById(id);
-        transactions = transactions.filter((tx) => tx.id !== id);
-        refreshUI();
-        showToast(elements.toastContainer, 'Η συναλλαγή διαγράφηκε.');
-    } catch (err) {
-        showToast(elements.toastContainer, `Σφάλμα διαγραφής: ${err.message}`);
-    }
-}
-
-async function handleAddTransaction(e) {
+function handleAddTransaction(e) {
     e.preventDefault();
     if (!currentUser) return;
 
@@ -120,69 +115,62 @@ async function handleAddTransaction(e) {
             : Math.abs(rawAmount);
 
     const newTx = {
+        id: Date.now(),
         text: elements.text.value.trim(),
         amount: signedAmount,
         category: elements.category.value,
         date: elements.date.value
     };
 
-    try {
-        const saved = await insertTransaction(newTx, currentUser.id);
-        transactions.unshift(saved);
-        refreshUI();
+    transactions.unshift(newTx);
+    saveUserTransactions(currentUser.id, transactions);
+    refreshUI();
 
-        elements.text.value = '';
-        elements.amount.value = '';
-        elements.text.focus();
-        showToast(elements.toastContainer, 'Η συναλλαγή αποθηκεύτηκε στο cloud.');
-    } catch (err) {
-        showToast(elements.toastContainer, `Σφάλμα αποθήκευσης: ${err.message}`);
-    }
+    elements.text.value = '';
+    elements.amount.value = '';
+    elements.text.focus();
+    showToast(elements.toastContainer, 'Η συναλλαγή αποθηκεύτηκε τοπικά.');
 }
 
-async function handleLogin(e) {
+function handleLogin(e) {
     e.preventDefault();
-    const email = elements.authEmail.value.trim();
+    const usernameOrEmail = elements.authEmail.value.trim();
     const password = elements.authPassword.value;
 
-    const { error } = await signInWithEmail(email, password);
+    const { user, error } = loginLocalUser(usernameOrEmail, password);
     if (error) {
-        showToast(elements.toastContainer, `Αποτυχία σύνδεσης: ${error.message}`);
+        showToast(elements.toastContainer, error);
         return;
     }
+
+    elements.authPassword.value = '';
+    setAuthenticatedUI(user);
     showToast(elements.toastContainer, 'Συνδέθηκες επιτυχώς.');
 }
 
-async function handleSignUp() {
-    const email = elements.authEmail.value.trim();
+function handleSignUp() {
+    const usernameOrEmail = elements.authEmail.value.trim();
     const password = elements.authPassword.value;
 
-    if (!email || password.length < 6) {
-        showToast(elements.toastContainer, 'Δώσε έγκυρο email και κωδικό (6+ χαρακτήρες).');
+    if (!usernameOrEmail || password.length < 4) {
+        showToast(elements.toastContainer, 'Δώσε όνομα/email και κωδικό (4+ χαρακτήρες).');
         return;
     }
 
-    const { data, error } = await signUpWithEmail(email, password);
+    const { user, error } = registerLocalUser(usernameOrEmail, password);
     if (error) {
-        showToast(elements.toastContainer, `Σφάλμα εγγραφής: ${error.message}`);
+        showToast(elements.toastContainer, error);
         return;
     }
 
-    if (data.session) {
-        showToast(elements.toastContainer, 'Ο λογαριασμός δημιουργήθηκε.');
-    } else {
-        showToast(elements.toastContainer, 'Έλεγξε το email σου για επιβεβαίωση λογαριασμού.');
-    }
+    elements.authPassword.value = '';
+    setAuthenticatedUI(user);
+    showToast(elements.toastContainer, 'Ο τοπικός λογαριασμός δημιουργήθηκε.');
 }
 
-async function handleLogout() {
-    const { error } = await signOut();
-    if (error) {
-        showToast(elements.toastContainer, `Σφάλμα αποσύνδεσης: ${error.message}`);
-        return;
-    }
-    transactions = [];
-    refreshUI();
+function handleLogout() {
+    logoutLocalUser();
+    setAuthenticatedUI(null);
     showToast(elements.toastContainer, 'Αποσυνδέθηκες.');
 }
 
@@ -216,14 +204,4 @@ elements.filterCategory.addEventListener('change', () => {
     renderTransactionList(elements.list, getFilteredTransactions(), handleDelete);
 });
 
-supabase.auth.onAuthStateChange(async (_event, session) => {
-    const user = session?.user ?? null;
-    setAuthenticatedUI(user);
-
-    if (user) {
-        await loadUserTransactions();
-    } else {
-        transactions = [];
-        refreshUI();
-    }
-});
+setAuthenticatedUI(getCurrentUser());
