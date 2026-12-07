@@ -1,64 +1,205 @@
-const balance = document.getElementById('balance');
-const list = document.getElementById('list');
-const form = document.getElementById('transaction-form');
-const text = document.getElementById('text');
-const amount = document.getElementById('amount');
+const balanceEl = document.getElementById('balance');
+const moneyPlusEl = document.getElementById('money-plus');
+const moneyMinusEl = document.getElementById('money-minus');
+const listEl = document.getElementById('list');
+const formEl = document.getElementById('transaction-form');
 
-let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+const textInput = document.getElementById('text');
+const typeInput = document.getElementById('type');
+const amountInput = document.getElementById('amount');
+const categoryInput = document.getElementById('category');
+const dateInput = document.getElementById('date');
 
-function updateLocalStorage() {
-    localStorage.setItem('transactions', JSON.stringify(transactions));
+const searchInput = document.getElementById('search-input');
+const filterCategorySelect = document.getElementById('filter-category');
+const chartCanvas = document.getElementById('expenseChart');
+
+let transactions = JSON.parse(localStorage.getItem('transactions_v2')) || [];
+let expenseChart = null;
+
+// Ορισμός σημερινής ημερομηνίας ως προεπιλογή
+dateInput.valueAsDate = new Date();
+
+function saveTransactions() {
+    localStorage.setItem('transactions_v2', JSON.stringify(transactions));
 }
 
-function addTransactionDOM(transaction) {
-    const sign = transaction.amount < 0 ? '-' : '+';
-    const item = document.createElement('li');
-    item.classList.add(transaction.amount < 0 ? 'minus' : 'plus');
-
-    item.innerHTML = `
-        <span>${transaction.text}</span>
-        <div>
-            <span>${sign}${Math.abs(transaction.amount).toFixed(2)} €</span>
-            <button class="delete-btn" onclick="removeTransaction(${transaction.id})">x</button>
-        </div>
-    `;
-    list.appendChild(item);
+function formatCurrency(value) {
+    return `${Number(value).toFixed(2)} €`;
 }
 
-function updateValues() {
-    const amounts = transactions.map(t => t.amount);
-    const total = amounts.reduce((acc, item) => (acc += item), 0).toFixed(2);
-    balance.innerText = `${total} €`;
+function getFilteredTransactions() {
+    const query = searchInput.value.trim().toLowerCase();
+    const selectedCategory = filterCategorySelect.value;
+
+    return transactions.filter((tx) => {
+        const matchesText = tx.text.toLowerCase().includes(query);
+        const matchesCategory =
+            selectedCategory === 'ALL' || tx.category === selectedCategory;
+        return matchesText && matchesCategory;
+    });
 }
 
-function removeTransaction(id) {
-    transactions = transactions.filter(t => t.id !== id);
-    updateLocalStorage();
-    init();
+function renderList() {
+    const filtered = getFilteredTransactions();
+    listEl.innerHTML = '';
+
+    if (filtered.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'empty-state';
+        empty.textContent = 'Δεν βρέθηκαν συναλλαγές με αυτά τα κριτήρια.';
+        listEl.appendChild(empty);
+        return;
+    }
+
+    filtered.forEach((tx) => {
+        const isNegative = tx.amount < 0;
+        const sign = isNegative ? '-' : '+';
+
+        const li = document.createElement('li');
+        li.className = `transaction-item ${isNegative ? 'minus' : 'plus'}`;
+
+        const leftDiv = document.createElement('div');
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'tx-title';
+        titleSpan.textContent = tx.text;
+
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'tx-meta';
+
+        const badgeSpan = document.createElement('span');
+        badgeSpan.className = 'badge';
+        badgeSpan.textContent = tx.category;
+
+        const dateSpan = document.createElement('span');
+        dateSpan.textContent = tx.date;
+
+        metaDiv.append(badgeSpan, dateSpan);
+        leftDiv.append(titleSpan, metaDiv);
+
+        const rightDiv = document.createElement('div');
+        rightDiv.className = 'tx-right';
+
+        const amountSpan = document.createElement('span');
+        amountSpan.className = `tx-amount ${isNegative ? 'minus' : 'plus'}`;
+        amountSpan.textContent = `${sign}${Math.abs(tx.amount).toFixed(2)} €`;
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.type = 'button';
+        deleteBtn.textContent = '×';
+        deleteBtn.title = 'Διαγραφή';
+        deleteBtn.addEventListener('click', () => removeTransaction(tx.id));
+
+        rightDiv.append(amountSpan, deleteBtn);
+        li.append(leftDiv, rightDiv);
+        listEl.appendChild(li);
+    });
+}
+
+function updateSummary() {
+    const amounts = transactions.map((tx) => tx.amount);
+
+    const total = amounts.reduce((acc, item) => acc + item, 0);
+    const income = amounts
+        .filter((item) => item > 0)
+        .reduce((acc, item) => acc + item, 0);
+    const expense =
+        amounts
+            .filter((item) => item < 0)
+            .reduce((acc, item) => acc + item, 0) * -1;
+
+    balanceEl.textContent = formatCurrency(total);
+    moneyPlusEl.textContent = `+${formatCurrency(income)}`;
+    moneyMinusEl.textContent = `-${formatCurrency(expense)}`;
+}
+
+function renderChart() {
+    const categoryTotals = {};
+
+    transactions
+        .filter((tx) => tx.amount < 0)
+        .forEach((tx) => {
+            const absAmount = Math.abs(tx.amount);
+            categoryTotals[tx.category] =
+                (categoryTotals[tx.category] || 0) + absAmount;
+        });
+
+    const labels = Object.keys(categoryTotals);
+    const data = Object.values(categoryTotals);
+
+    if (expenseChart) {
+        expenseChart.destroy();
+    }
+
+    expenseChart = new Chart(chartCanvas, {
+        type: 'doughnut',
+        data: {
+            labels: labels.length ? labels : ['Χωρίς έξοδα'],
+            datasets: [
+                {
+                    data: data.length ? data : [1],
+                    backgroundColor: labels.length
+                        ? ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#64748b']
+                        : ['#e2e8f0'],
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
 }
 
 function addTransaction(e) {
     e.preventDefault();
+
+    const rawAmount = parseFloat(amountInput.value);
+    if (!textInput.value.trim() || Number.isNaN(rawAmount) || rawAmount <= 0) {
+        return;
+    }
+
+    const signedAmount =
+        typeInput.value === 'expense' ? -Math.abs(rawAmount) : Math.abs(rawAmount);
+
     const transaction = {
-        id: Math.floor(Math.random() * 1000000),
-        text: text.value,
-        amount: +amount.value
+        id: Date.now(),
+        text: textInput.value.trim(),
+        amount: signedAmount,
+        category: categoryInput.value,
+        date: dateInput.value
     };
 
-    transactions.push(transaction);
-    addTransactionDOM(transaction);
-    updateValues();
-    updateLocalStorage();
+    transactions.unshift(transaction);
+    saveTransactions();
+    refreshUI();
 
-    text.value = '';
-    amount.value = '';
+    textInput.value = '';
+    amountInput.value = '';
+    textInput.focus();
 }
 
-function init() {
-    list.innerHTML = '';
-    transactions.forEach(addTransactionDOM);
-    updateValues();
+function removeTransaction(id) {
+    transactions = transactions.filter((tx) => tx.id !== id);
+    saveTransactions();
+    refreshUI();
 }
 
-init();
-form.addEventListener('submit', addTransaction);
+function refreshUI() {
+    updateSummary();
+    renderList();
+    renderChart();
+}
+
+formEl.addEventListener('submit', addTransaction);
+searchInput.addEventListener('input', renderList);
+filterCategorySelect.addEventListener('change', renderList);
+
+refreshUI();
