@@ -8,8 +8,8 @@
 
 ## Screenshots
 <!-- Πάρε 2-3 screenshots (π.χ. Οθόνη Σύνδεσης, Dashboard Light Mode, Dark Mode) και αντικατάστησε τα παρακάτω links -->
-![Dashboard Light Mode](https://via.placeholder.com/800x400?text=Expense+Tracker+Pro+-+Light+Mode)
-![Dashboard Dark Mode](https://via.placeholder.com/800x400?text=Expense+Tracker+Pro+-+Dark+Mode)
+![Dashboard Light Mode](lightmode.png)
+![Dashboard Dark Mode](darkmode.png)
 
 ## Βασικές Λειτουργίες
 - **Αυθεντικοποίηση Χρηστών (Auth):** Εγγραφή και σύνδεση με Email & Password μέσω Supabase Auth.
