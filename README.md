@@ -1,10 +1,10 @@
 # Expense Tracker Pro
 
-Μια σύγχρονη, full-stack web εφαρμογή διαχείρισης προσωπικών εσόδων και εξόδων με **cloud συγχρονισμό**, **αυθεντικοποίηση χρηστών**, δυναμικά γραφήματα, φίλτρα, Dark Mode και εξαγωγή δεδομένων σε CSV.
+Μια σύγχρονη web εφαρμογή διαχείρισης προσωπικών εσόδων και εξόδων με **cloud συγχρονισμό**, **αυθεντικοποίηση χρηστών**, δυναμικά γραφήματα, φίλτρα, Dark Mode και εξαγωγή δεδομένων σε CSV.
 
 ## Live Demo
 Δοκίμασε την εφαρμογή ζωντανά μέσω GitHub Pages:
-[https://bistuff.github.io/expense-tracker-app/](https://bistuff.github.io/expense-tracker-app/)
+[https://bistuff.github.io/expanse-tracker-app/](https://bistuff.github.io/expanse-tracker-app/)
 
 ## Screenshots
 <!-- Πάρε 2-3 screenshots (π.χ. Οθόνη Σύνδεσης, Dashboard Light Mode, Dark Mode) και αντικατάστησε τα παρακάτω links -->
